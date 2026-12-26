@@ -10,7 +10,7 @@ const nameOf=(c,r)=>{const u=U.CUR[U.curOf(P.id)||2565].names[c]||U.N65[c]||U.N7
 async function open(f){fail('');if(!f)return;if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name))return fail('ไฟล์นี้ไม่ใช่ PDF กรุณาเลือกไฟล์ PDF ของใบรายงานผลการศึกษา');
  if(f.size>40e6)return fail('ไฟล์ใหญ่เกิน 40 MB กรุณาเลือกเฉพาะหน้าของตัวเอง');
  $('s2').hidden=$('s3').hidden=true;$('prog').hidden=false;$('prog').value=0;$('stat').textContent='กำลังเปิดไฟล์…';cv={};
- try{await lib('lib/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+ try{await lib('pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
   const d=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise,pages=[];
   for(let i=1;i<=d.numPages;i++){$('stat').textContent=`กำลังอ่านหน้า ${i} จาก ${d.numPages}`;$('prog').value=(i-1)/d.numPages;await new Promise(r=>setTimeout(r));
    const p=await d.getPage(i),v0=p.getViewport({scale:1}),t=await p.getTextContent();let q=Reader.textPage(t.items,v0.width);
@@ -86,7 +86,7 @@ function report(o){const now=new Date,M='มกราคม กุมภาพ�
  c.push({...h('รายวิชาที่นับหน่วยกิต'),margin:[0,16,0,3]},{table:{headerRows:1,widths:[52,'*',46,40],body:[['รหัส','ชื่อวิชา','หน่วยกิต','เกรด'].map((t,i)=>({text:tw(t),bold:true,alignment:i>1?'right':'left'})),...o.groups.flatMap(g=>g.used.length?[[{text:tw(g.label),colSpan:4,bold:true,fillColor:'#f8f3f4'},'','',''],...g.used.map(u=>[U.fmt(u.code),tw(nameOf(u.code)||'(ไม่มีในหลักสูตร)'),{text:String(u.cr),alignment:'right'},{text:u.grade,alignment:'right'}])]:[])]},layout:lay});
  c.push({text:tw(`ที่มาข้อมูล: ${o.manual?'นักศึกษากรอกเอง':`อ่านจากไฟล์ใบรายงานผล ยอดตรงกับใบ ${o.ver[0]} จาก ${o.ver[1]} ภาค`} เกรด CE นับเป็นวิชาเทียบโอนตามใบ เกณฑ์จากหลักสูตรปรับปรุง พ.ศ. ${o.cur} และข้อบังคับมหาวิทยาลัยธนบุรี ว่าด้วยการจัดการศึกษาระดับปริญญาตรี พ.ศ. 2562`),color:'#6b5a60',fontSize:10,margin:[0,12,0,3]},{text:tw('ผลนี้ตรวจเฉพาะหน่วยกิตและรายวิชา ไม่ได้ตรวจวิชาบังคับก่อน และไม่ใช่การรับรองว่าสำเร็จการศึกษา ซึ่งยังมีเงื่อนไขอื่นตามข้อ 28 เช่น เกรดเฉลี่ยสะสมไม่ต่ำกว่า 2.00 ระยะเวลาศึกษา หนี้สิน และกิจกรรมเสริมหลักสูตร'),color:'#6b5a60',fontSize:10});
  return{pageSize:'A4',pageMargins:[46,42,46,46],info:{title:'ผลตรวจหน่วยกิต '+o.id},defaultStyle:{font:'S',fontSize:11,lineHeight:1.12},content:c,footer:(p,n)=>({columns:[{text:tw('ตรวจเมื่อ '+dt)},{text:tw(`หน้า ${p} จาก ${n}`),alignment:'right'}],margin:[46,12,46,0],fontSize:9.5,color:'#6b5a60'})}}
-async function pdf(o){await lib('lib/pdfmake.min.js');await lib('lib/fonts.js');await document.querySelector('header img').decode().catch(()=>{});return new Promise(r=>pdfMake.createPdf(report(o),null,{S:{normal:'R.ttf',bold:'B.ttf',italics:'R.ttf',bolditalics:'B.ttf'}},VFS).getBlob(r))}
+async function pdf(o){await lib('pdfmake.min.js');await lib('fonts.js');await document.querySelector('header img').decode().catch(()=>{});return new Promise(r=>pdfMake.createPdf(report(o),null,{S:{normal:'R.ttf',bold:'B.ttf',italics:'R.ttf',bolditalics:'B.ttf'}},VFS).getBlob(r))}
 window.__pdf=()=>pdf(out);
 $('dl').onclick=async()=>{const m=$('dlm'),b=$('dl');b.disabled=true;m.textContent='กำลังสร้าง PDF…';try{const x=await pdf(out),fn=`credit-check-${out.id}.pdf`;
  if(window.claude&&claude.use&&window.top!==window){const d=await claude.use('downloads');if(!d){m.textContent='หน้านี้เปิดผ่านลิงก์ Claude จากนอกองค์กร จึงดาวน์โหลดไม่ได้ ให้เปิดจากเว็บของสาขาแทน';return}await d.save({filename:fn,data:x})}
