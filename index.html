@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ระบบตรวจสอบหน่วยกิตหลักสูตรวิศวกรรมศาสตรบัณฑิต สาขาวิศวกรรมไฟฟ้า</title>
+<meta name="claude:search" content="แอปตรวจหน่วยกิตตามหลักสูตรสำหรับนักศึกษาวิศวกรรมไฟฟ้า มหาวิทยาลัยธนบุรี อัปโหลดใบรายงานผลการศึกษาเป็น PDF ตรวจทานรายวิชา แล้วดูหน่วยกิตที่ได้เทียบ 137 หน่วยกิต พร้อมดาวน์โหลดรายงานสรุปเป็น PDF หัวหน้าเป็นพื้นสีเลือดหมู Degree audit, credit checker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+/* สีเลือดหมูของวิศวกรรม นำทั้งหน้า ขาวเป็นพื้นงาน ส้มทองแดงใช้เฉพาะจุดที่ต้องดู */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191113);--ink:light-dark(#21161a,#f4eaed);--mut:light-dark(#6b5a60,#b9a5ab);--line:light-dark(#e3d8db,#43323a);--soft:light-dark(#f8f3f4,#24191d);--brand:light-dark(#7a1230,#5c0d24);--link:light-dark(#7a1230,#f29ab1);--ok:light-dark(#0b6b5d,#57c9b5);--warn:light-dark(#a8470a,#ffa25e);--warnbg:light-dark(#ffeedd,#43260f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",Sarabun,"Noto Sans Thai",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.25;margin:0;text-wrap:balance}p{margin:0}
+.w{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);padding:8px 16px;cursor:pointer}
+.go{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+:is(button,select,input,a,label):focus-visible,.drop:focus-within{outline:3px solid var(--warn);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--brand);color:#fff;padding-block:clamp(24px,4vw,44px) 26px}
+header h1{font-size:clamp(26px,4vw,40px);font-weight:700}header h1 span{display:inline-block}
+header p{font-size:clamp(19px,2.6vw,27px);font-weight:600;line-height:1.35;margin-top:10px}header p span{display:inline-block}
+header .w{display:flex;align-items:center;gap:clamp(14px,3vw,32px)}header img{flex:none;width:clamp(84px,16vw,156px);height:auto}
+@media(max-width:560px){header .w{align-items:flex-start}header img{width:76px}header h1{font-size:20px}header h1 span{white-space:nowrap}header p{font-size:18px}}
+</style>
+<header><div class="w"><img src="logo.png" width="440" height="440" alt="ตราสาขาวิศวกรรมไฟฟ้า"><div><h1><span>ระบบตรวจสอบหน่วยกิต</span><span>หลักสูตร</span><span>วิศวกรรมศาสตรบัณฑิต</span> <span>สาขาวิศวกรรมไฟฟ้า</span></h1>
+<p><span>คณะวิศวกรรมศาสตร์</span> <span>มหาวิทยาลัยธนบุรี</span></p></div></div></header>
+<main class="w">
+<style>
+section{padding-block:30px;border-bottom:1px solid var(--line)}section h2{font-size:24px;margin-bottom:6px}
+.sub{color:var(--mut);max-width:70ch}
+.drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--link);border-radius:10px;background:var(--soft);padding:34px 16px;margin-top:16px;cursor:pointer}
+.drop.on{background:var(--warnbg)}.drop b{font-size:19px;color:var(--link)}.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.msg{margin-top:14px;padding:12px 14px;border-radius:6px;background:var(--warnbg);color:var(--ink)}
+progress{width:100%;height:10px;accent-color:var(--link);margin-top:14px}
+</style>
+<section id="s1"><h2>อัปโหลดผลการเรียน</h2>
+<p class="sub">ใช้ได้ทั้งหน้าผลการศึกษาจากเว็บทะเบียนที่บันทึกเป็น PDF และใบรายงานแสดงผลการศึกษาสะสมที่สแกน ต้องมีครบทุกหน้า ไฟล์ถูกอ่านในเครื่องของคุณเท่านั้น ไม่ถูกส่งหรือเก็บไว้ที่อื่น</p>
+<label class="drop" id="drop"><b>เลือกไฟล์ PDF</b><span>หรือลากไฟล์มาวางตรงนี้</span><input type="file" id="file" accept="application/pdf,.pdf"></label>
+<progress id="prog" max="1" value="0" hidden></progress><p id="stat" role="status" aria-live="polite"></p>
+<div id="err" class="msg" hidden></div>
+<div class="row"><button id="demo">ดูตัวอย่าง (ข้อมูลสมมติ)</button><button id="blank">กรอกรายวิชาเอง</button></div></section>
+<style>
+.who{align-items:start;display:flex;flex-wrap:wrap;gap:14px 22px;margin:16px 0}.who label{align-content:start;display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:6px 10px;font-size:16px;color:var(--ink)}
+.who input{width:min(100%,220px)}
+.nm{display:block;max-width:100%;height:44px;object-fit:contain;object-position:left;background:#fff;border-radius:3px;padding:2px}#sname{width:min(100%,300px)}
+.sem{margin-top:22px}.sem h3{font-size:17px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.sem h3 small{font-weight:400;font-size:14px;color:var(--ok)}.sem h3 small.no{color:var(--warn);font-weight:600}
+.c{display:grid;grid-template-columns:104px minmax(0,1fr) 62px 104px 44px;gap:8px;align-items:center;padding:5px 8px;border-top:1px solid var(--line)}
+.c.f{background:var(--warnbg)}.c input,.c select{width:100%;min-height:40px;padding:4px 8px}.c span{font-size:15px}
+.c button{min-height:40px;padding:0;border:0;background:none;color:var(--mut);font-size:20px}
+.pic{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}.pic canvas{max-width:100%;width:600px;height:auto;background:#fff;border:1px solid var(--line);border-radius:4px}.pic button{color:var(--link);font-size:15px;border:1px solid var(--line);background:var(--bg);padding:4px 12px}
+.add{margin-top:6px;min-height:40px;font-size:15px;color:var(--link)}
+@media(max-width:560px){.c{grid-template-columns:92px 54px minmax(0,1fr) 40px;padding-inline:4px}.c>span{grid-column:1/-1;order:-1}}
+</style>
+<section id="s2" hidden><h2>ตรวจทานก่อนสรุป</h2><p class="sub" id="s2t"></p><div id="top"></div>
+<div class="who"><label id="pickw" hidden>นักศึกษาในไฟล์<select id="pick"></select></label><label>รหัสนักศึกษา<input id="sid" inputmode="numeric" maxlength="13" autocomplete="off"></label><label>ชื่อ-นามสกุล<input id="sname" autocomplete="off"><img id="nimg" class="nm" alt="ชื่อจากใบรายงานผล" hidden><span id="nmsg"></span></label><label>หลักสูตรที่ใช้<output id="cur" style="font-size:18px;font-weight:600;color:var(--ink);padding-top:8px"></output></label></div>
+<details id="det"><summary style="cursor:pointer;min-height:44px;padding-top:10px;color:var(--link);font-weight:600">รายวิชาทั้งหมด</summary><div id="sems"></div></details>
+<div class="row"><button class="go" id="run">สรุปผลหน่วยกิต</button><span id="runm" class="sub"></span></div></section>
+<style>
+.ver{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 26px;align-items:center;margin:8px 0 20px}.big{font-size:clamp(52px,9vw,84px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}.big small{font-size:.32em;font-weight:500;color:var(--mut)}
+.st{font-size:26px;font-weight:700}.complete{color:var(--ok)}.incomplete,.review{color:var(--warn)}
+table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{white-space:nowrap;font-size:14px;color:var(--mut);font-weight:500}.n{text-align:right;font-variant-numeric:tabular-nums}.lk{color:var(--warn);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:26px;margin-top:26px}.cols h3{font-size:18px;margin-bottom:6px}.cols ul{margin:0;padding-left:20px}.cols li{margin-bottom:5px}
+@media(max-width:560px){.ver{grid-template-columns:1fr}}
+footer{padding-block:24px 40px;color:var(--mut);font-size:14px}
+</style>
+<section id="s3" hidden><h2>ผลการตรวจ</h2><div id="res"></div><div class="row"><button class="go" id="dl">ดาวน์โหลดผลสรุป PDF</button><button id="again">ตรวจไฟล์อื่น</button></div><p id="dlm" class="sub" role="status" style="margin-top:8px"></p></section>
+<footer>ผลนี้เป็นการตรวจหน่วยกิตเบื้องต้นด้วยตนเอง ไม่ใช่เอกสารทางการ และไม่ใช่การรับรองว่าสำเร็จการศึกษา หากมีข้อสงสัยให้ติดต่ออาจารย์ที่ปรึกษาหรือสำนักทะเบียน</footer>
+</main>
+<script src="rules.js"></script><script src="seg.js"></script><script src="read.js"></script><script src="model.js"></script><script src="app.js"></script>
+</body></html>

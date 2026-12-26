@@ -1,0 +1,104 @@
+{
+const $=i=>document.getElementById(i),U=Rules,esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const GV={A:4,'B+':3.5,B:3,'C+':2.5,C:2,'D+':1.5,D:1};
+const ST={complete:'ครบตามหลักสูตร',incomplete:'ยังไม่ครบ',review:'ต้องตรวจเพิ่ม'};
+let P=null,list=[],cv={},out=null,src='';Reader.load(MODEL);
+const js={};const lib=u=>js[u]||(js[u]=new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=()=>{delete js[u];j(Error('โหลดส่วนประกอบของแอปไม่สำเร็จ ลองรีเฟรชหน้าแล้วทำใหม่'))};document.head.append(s)}));
+const fail=t=>{$('err').textContent=t;$('err').hidden=!t};
+const nameOf=(c,r)=>{const u=U.CUR[U.curOf(P.id)||2565].names[c]||U.N65[c]||U.N70[c];return c==='EEE001'?'TRU English Exit Exam':u||(r&&r.name)||(c==='108001'?'ฟิสิกส์วิศวกรรม':'')};
+// ---------- อ่านไฟล์
+async function open(f){fail('');if(!f)return;if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name))return fail('ไฟล์นี้ไม่ใช่ PDF กรุณาเลือกไฟล์ PDF ของใบรายงานผลการศึกษา');
+ if(f.size>40e6)return fail('ไฟล์ใหญ่เกิน 40 MB กรุณาเลือกเฉพาะหน้าของตัวเอง');
+ $('s2').hidden=$('s3').hidden=true;$('prog').hidden=false;$('prog').value=0;$('stat').textContent='กำลังเปิดไฟล์…';cv={};
+ try{await lib('lib/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+  const d=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise,pages=[];
+  for(let i=1;i<=d.numPages;i++){$('stat').textContent=`กำลังอ่านหน้า ${i} จาก ${d.numPages}`;$('prog').value=(i-1)/d.numPages;await new Promise(r=>setTimeout(r));
+   const p=await d.getPage(i),v0=p.getViewport({scale:1}),t=await p.getTextContent();let q=Reader.textPage(t.items,v0.width);
+   if(!q.ev.some(e=>e.row)){const v=p.getViewport({scale:1654/v0.width}),c=document.createElement('canvas');c.width=1654;c.height=Math.round(v.height);const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await p.render({canvasContext:x,viewport:v}).promise;
+    const D=x.getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);for(let k=0;k<g.length;k++)g[k]=(D[k*4]*3+D[k*4+1]*6+D[k*4+2])/10;const id=q.id;q=Reader.page(g,c.width,c.height);const nb=q.id&&q.id.box;if(nb){const z=document.createElement('canvas');z.width=nb[2];z.height=nb[3];z.getContext('2d').drawImage(c,...nb,0,0,nb[2],nb[3]);q.nameImg={src:z.toDataURL('image/png'),w:nb[2],h:nb[3]}}q.id=q.id||id;q.ev.forEach(e=>{if(e.row)e.row.page=i});
+    if(d.numPages<=12)cv[i]=c}
+   pages.push(q);p.cleanup()}
+  list=Reader.students(pages);$('prog').hidden=true;$('stat').textContent='';
+  if(!list.length)return fail('อ่านรายวิชาจากไฟล์นี้ไม่ได้ ตรวจว่าเป็นหน้าผลการศึกษาจากเว็บทะเบียน หรือใบรายงานผลที่สแกนตรงและชัด หรือกด “กรอกรายวิชาเอง”');
+  src=f.name;$('pick').innerHTML=list.map((s,i)=>`<option value="${i}">${esc(s.id||'ไม่ทราบรหัส')} (หน้า ${s.pages.join(', ')})</option>`).join('');$('pickw').hidden=list.length<2;pick(0)
+ }catch(e){$('prog').hidden=true;$('stat').textContent='';fail(e&&e.name==='PasswordException'?'ไฟล์นี้ล็อกรหัสผ่านไว้ กรุณาใช้ไฟล์ที่ไม่ล็อก':'เปิดไฟล์นี้ไม่ได้: '+(e&&e.message||'ไฟล์อาจเสีย'))}}
+function pick(i){P=list[i];P.sems.forEach(s=>s.rows.forEach(r=>{r.grade=U.norm(r.grade);if(r.orig===undefined)r.orig=[r.code,String(r.credit),r.grade].join('|')}));out=null;$('s3').hidden=true;$('sid').value=P.id||'';$('sname').value=P.name||'';nameUI();show(1)}
+function nameUI(){const v=$('sname').value.trim(),m=P.nameImg&&!v;$('nimg').hidden=!m;if(m)$('nimg').src=P.nameImg.src;else $('nimg').removeAttribute('src');$('nmsg').textContent=m?'ใช้ภาพชื่อจากใบนี้ในรายงาน หรือพิมพ์ชื่อแทนได้':P.nameMiss&&v===P.name?'ตัวอักษรบางตัวอาจหายไป ตรวจตัวสะกดก่อน':''}
+// ---------- ตรวจทาน
+const sum=s=>{let a=0,q=0;for(const r of s.rows){if(U.PASS.includes(r.grade))a+=+r.credit||0;q+=(GV[r.grade]||0)*(+r.credit||0)}return[a,q]};
+function state(s){const[a,q]=sum(s);if(!s.tot)return{k:'none'};if(!s.tot.ok&&a!==s.tot.ce)return{k:'none'};if(!s.tot.ok)return{k:'part'};return a===s.tot.ce&&q===s.tot.gp?{k:'ok'}:{k:'bad',a,q}}
+const earned=()=>{const e=new Map;P.sems.forEach(s=>s.rows.forEach(r=>{if(U.PASS.includes(r.grade)&&!e.has(r.code))e.set(r.code,+r.credit||0)}));return[...e.values()].reduce((a,b)=>a+b,0)};
+function cumBad(){const z=P.sems[P.sems.length-1];return P.cum&&z&&z.cum&&earned()!==P.cum.ce?P.cum.ce:0}
+function hint(s,r){if(!s.tot||!s.tot.ok||s.rows.some(x=>x!==r&&x.flag&&!x.grade))return'';const g=r.grade,h=U.GRADES.filter(k=>k in GV||k==='F').filter(k=>{r.grade=k;const[a,q]=sum(s);return a===s.tot.ce&&q===s.tot.gp});r.grade=g;return h.length===1&&h[0]!==g?`ยอดของภาคนี้จะตรงเมื่อเป็น ${h[0]}`:''}
+const issues=()=>P.sems.reduce((n,s)=>n+s.rows.filter(r=>r.flag||!r.grade&&r.code!=='EEE001').length+(state(s).k==='bad'?1:0),0);
+function show(first){const n=issues(),cb=cumBad(),cur=U.curOf($('sid').value);$('s2').hidden=false;
+ const ver=P.sems.filter(s=>state(s).k==='ok').length,wt=P.sems.filter(s=>state(s).k!=='none').length;
+ $('s2t').textContent=P.manual?'เพิ่มรายวิชาที่เรียนแล้วทั้งหมด พร้อมหน่วยกิตและเกรด':`อ่านได้ ${P.sems.reduce((a,s)=>a+s.rows.length,0)} รายการ ยอดหน่วยกิตและแต้มตรงกับที่พิมพ์ในใบ ${ver} จาก ${wt} ภาค`+(n?' ช่วยดูจุดที่ทำสีไว้เทียบกับใบจริง':'');
+ $('top').innerHTML=[n?`<div class="msg">มี ${n} จุดที่ต้องดูเทียบกับใบจริง แก้ให้ตรงใบ แล้วค่อยสรุปผล</div>`:'',cb&&!n?`<div class="msg">หน่วยกิตที่อ่านได้รวม ${earned()} แต่ใบพิมพ์ยอดสะสม ${cb} อาจมีรายวิชาอ่านไม่ครบ ตรวจรายวิชาทั้งหมดอีกครั้ง</div>`:'',P.truncated&&!P.manual?`<div class="msg">ไฟล์นี้อาจไม่ครบทุกหน้า เพราะไม่พบบรรทัดสิ้นสุดระเบียน ถ้ามีหน้าต่อ ให้รวมเป็นไฟล์เดียวแล้วอัปโหลดใหม่</div>`:''].join('');
+ $('cur').textContent=cur?`ปรับปรุง พ.ศ. ${cur}`:'ยังระบุไม่ได้';if(first)$('det').open=!!(n||cb||P.manual);
+ $('sems').innerHTML=P.sems.map((s,i)=>{const t=state(s);return`<div class="sem"><h3>${esc(s.term?(/\d/.test(s.term)?'ภาค '+s.term:s.term):'ภาคที่ '+(i+1)+' ในใบ')} ${t.k==='ok'?'<small>ยอดตรงกับใบ</small>':t.k==='bad'?`<small class="no">ใบพิมพ์ ${s.tot.ce} หน่วยกิต ${s.tot.gp} แต้ม แต่รายการด้านล่างรวมได้ ${t.a} หน่วยกิต ${t.q} แต้ม</small>`:P.manual?'':'<small style="color:var(--mut)">ไม่มียอดให้เทียบ</small>'}</h3>`+s.rows.map((r,j)=>{const f=r.flag||!r.grade&&r.code!=='EEE001',h=f?hint(s,r):'';return`<div class="c${f?' f':''}" data-i="${i}" data-j="${j}"><input data-k="code" id="c${i}_${j}" aria-label="รหัสวิชา" maxlength="6" value="${esc(r.code)}"><span>${esc(nameOf(r.code,r)||'ไม่พบชื่อวิชาในหลักสูตร')}</span><input data-k="credit" id="n${i}_${j}" aria-label="หน่วยกิต" inputmode="numeric" value="${esc(r.credit)}"><select data-k="grade" id="g${i}_${j}" aria-label="เกรด ${esc(r.code)}"><option value="">เลือกเกรด</option>${U.GRADES.concat(r.grade&&!U.GRADES.includes(r.grade)?[r.grade]:[]).map(g=>`<option${g===r.grade?' selected':''}>${esc(g)}</option>`).join('')}</select><button data-x aria-label="ลบ ${esc(r.code)}">×</button>${f||t.k==='bad'?`<div class="pic">${cv[r.page]?`<canvas width="750" height="46" data-p="${r.page}" data-b="${r.box}"></canvas>`:''}${h?`<span>${h}</span>`:''}${f&&r.grade?'<button data-ok>ตรงกับใบแล้ว</button>':''}</div>`:''}</div>`}).join('')+`<button class="add" data-add="${i}">เพิ่มวิชาในภาคนี้</button></div>`}).join('');
+ document.querySelectorAll('canvas[data-p]').forEach(c=>{const[x,y,w,h]=c.dataset.b.split(',').map(Number);c.getContext('2d').drawImage(cv[c.dataset.p],x,y,w,h,0,0,w,h)});
+ $('runm').textContent=n?`ถ้าสรุปตอนนี้ ผลจะเป็น “ต้องตรวจเพิ่ม” เพราะยังมี ${n} จุดที่ไม่ยืนยัน`:'';save()}
+$('sems').addEventListener('change',e=>{const d=e.target.closest('.c'),k=e.target.dataset.k;if(!d||!k)return;const r=P.sems[d.dataset.i].rows[d.dataset.j];let v=e.target.value.trim();if(k==='code'){v=v.replace(/\s/g,'').toUpperCase();r.code=v;const c=U.credit(v,U.curOf($('sid').value)||2565);if(c!=null)r.credit=c}else r[k]=k==='credit'?(+v||0):v;r.flag=false;stale();const id=e.target.id;show();$(id)&&$(id).focus()});
+$('sems').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.add!==undefined){const s=P.sems[b.dataset.add];s.rows.push({code:'',credit:'',grade:'',orig:'',added:1});stale();show();$(`c${b.dataset.add}_${s.rows.length-1}`).focus();return}const d=b.closest('.c'),s=P.sems[d.dataset.i];if('x'in b.dataset){const[r]=s.rows.splice(d.dataset.j,1);if(r.orig)(P.del=P.del||[]).push(r.orig)}else s.rows[d.dataset.j].flag=false;stale();show()});
+const stale=()=>{out=null;$('s3').hidden=true};
+$('sid').addEventListener('input',()=>{P.id=$('sid').value.replace(/\D/g,'');stale();const c=U.curOf(P.id);$('cur').textContent=c?`ปรับปรุง พ.ศ. ${c}`:'ยังระบุไม่ได้'});
+$('sid').addEventListener('change',()=>show());$('pick').addEventListener('change',e=>pick(+e.target.value));
+$('sname').addEventListener('input',()=>{P.name=$('sname').value;nameUI();stale()});
+// ---------- สรุปผล
+function edits(){const o=[];P.sems.forEach(s=>s.rows.forEach(r=>{const now=[r.code,String(r.credit),r.grade].join('|');if(r.added||r.orig!==undefined&&r.orig!==now){const f=(r.orig||'').split('|');o.push(r.added||!r.orig?`เพิ่ม ${U.fmt(r.code)} ${r.credit} หน่วยกิต เกรด ${r.grade||'-'}`:`${U.fmt(r.code)}: ระบบอ่านได้ ${U.fmt(f[0])} ${f[1]} หน่วยกิต เกรด ${f[2]||'อ่านไม่ออก'} ผู้ใช้แก้เป็น ${r.credit} หน่วยกิต เกรด ${r.grade||'-'}`)}}));(P.del||[]).forEach(x=>o.push(`ลบ ${x.split('|').join(' ')}`));return P.manual?[]:o}
+function run(){const id=$('sid').value.replace(/\D/g,'');P.id=id;const cur=U.curOf(id);if(!cur||id.length!==13){$('runm').textContent=id.length!==13?'กรอกรหัสนักศึกษา 13 หลักก่อน':'รหัสขึ้นต้นด้วย '+id.slice(0,2)+' ยังไม่ได้กำหนดหลักสูตร กรุณาติดต่อสาขาวิชา';$('sid').focus();return}
+ const n=issues(),cb=cumBad(),rows=P.sems.flatMap(s=>s.rows.map(r=>({...r,name:nameOf(r.code,r),term:s.term})));if(!rows.some(r=>r.code&&r.grade)){$('runm').textContent='ยังไม่มีรายวิชาที่มีเกรด';return}
+ out=U.check(rows,{id,truncated:P.truncated&&!P.manual,unverified:!!(n||cb)});out.id=id;out.name=$('sname').value.trim();out.nameImg=out.name?null:P.nameImg;out.edits=edits();out.manual=P.manual;out.demo=P.demo;out.gpa=P.cum&&P.cum.ok&&P.cum.gpa&&P.cum.gpa<=4&&P.sems[P.sems.length-1].cum?P.cum.gpa:null;
+ out.ver=[P.sems.filter(s=>state(s).k==='ok').length,P.sems.filter(s=>state(s).k!=='none').length];out.why=[n?`มี ${n} จุดที่ยังไม่ได้ยืนยันเทียบกับใบจริง`:'',cb?`ยอดหน่วยกิตที่อ่านได้ (${earned()}) ไม่ตรงกับยอดสะสมในใบ (${cb})`:'',out.truncated&&out.total<137?'ใบรายงานผลอาจไม่ครบทุกหน้า':''].filter(Boolean);
+ if(out.miss.length&&out.officer.length&&!out.why.length&&out.status==='review')out.why.push('มีวิชาที่ต้องให้เจ้าหน้าที่พิจารณาการเทียบแทน');
+ draw();$('s3').hidden=false;$('dlm').textContent='';$('s3').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});save()}
+const course=m=>`${U.fmt(m.code)} ${m.name} (${m.cr} หน่วยกิต)`;
+function lists(o){const L=[];
+ if(o.why.length)L.push(['ทำไมต้องตรวจเพิ่ม',o.why]);
+ if(o.miss.length)L.push([o.truncated||o.why.length?'วิชาบังคับที่ยังไม่พบผลผ่าน':'วิชาบังคับที่ยังไม่ผ่าน',o.miss.map(m=>course(m)+(m.last?` ผลล่าสุด ${m.last}`:''))]);
+ const lk=o.groups.filter(g=>g.lack>0&&!['sci','eng','maj','field'].includes(g.g));if(lk.length)L.push(['หมวดเลือกที่ยังขาด',lk.map(g=>`${g.label} ขาด ${g.lack} หน่วยกิต`)]);
+ const pd=o.pend.filter(p=>!o.miss.some(m=>m.code===p.code));if(pd.length)L.push(['วิชาที่รอผล',pd.map(p=>`${U.fmt(p.code)} ${p.name} (${p.grade})`)]);
+ if(o.officer.length)L.push(['ให้เจ้าหน้าที่พิจารณา',o.officer]);
+ const nn=o.non.filter(p=>!o.miss.some(m=>m.code===p.code));if(nn.length)L.push(['วิชาที่ไม่นับหน่วยกิต',nn.map(p=>`${U.fmt(p.code)} ${p.name} เกรด ${p.grade}`)]);
+ if(o.over.length)L.push(['นำส่วนเกินมานับเป็นเลือกเสรี',o.over.map(x=>`${U.LABEL[x.g]} ${x.x} หน่วยกิต`)]);
+ const ex=o.exit==='PX'?[]:[`TRU English Exit Exam: ${o.exit} (ไม่มีผลต่อหน่วยกิต ตรวจสอบกับสำนักทะเบียน)`];if(ex.length)L.push(['ผลสอบอื่น',ex]);
+ if(o.edits.length)L.push(['รายการที่ผู้ใช้แก้จากที่ระบบอ่านได้',o.edits]);return L}
+const lead=o=>{const l=137-o.total;return o.status==='complete'?'หน่วยกิตและรายวิชาครบทุกหมวดตามหลักสูตร':o.status==='incomplete'?`ยังขาด ${l} หน่วยกิต`:l>0?`เท่าที่ยืนยันได้ยังขาด ${l} หน่วยกิต ยังไม่ควรสรุปจนกว่าจะตรวจรายการด้านล่าง`:'หน่วยกิตถึง 137 แล้ว แต่มีรายการที่ต้องตรวจก่อนสรุป'};
+function draw(){const o=out;$('res').innerHTML=`${o.demo?'<div class="msg" style="margin-bottom:16px">ตัวอย่างจากข้อมูลสมมติ</div>':''}<div class="ver"><div class="big">${o.total}<small> / 137</small></div><div><div class="st ${o.status}">${ST[o.status]}</div><p>${lead(o)}</p>${o.name?`<p><b>${esc(o.name)}</b></p>`:o.nameImg?`<img class="nm" alt="ชื่อนักศึกษาจากใบรายงานผล" src="${o.nameImg.src}">`:''}<p class="sub">รหัส ${esc(o.id)} หลักสูตรปรับปรุง พ.ศ. ${o.cur}${o.gpa?` เกรดเฉลี่ยสะสมในใบ ${o.gpa.toFixed(2)}`:''}</p></div></div>
+ <table><thead><tr><th>หมวดวิชา<th class="n">ต้องมี<th class="n">ได้แล้ว<th class="n">ขาด</tr></thead><tbody>${o.groups.map(g=>`<tr><td>${g.label}${g.g==='field'?` <span class="sub">(${o.field})</span>`:''}<td class="n">${g.need}<td class="n">${g.have}<td class="n ${g.lack?'lk':''}">${g.lack||'ครบ'}</tr>`).join('')}</tbody></table>
+ <div class="cols">${lists(o).map(([h,a])=>`<div><h3>${h}</h3><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>`}
+$('run').onclick=run;
+// ---------- รายงาน PDF
+let seg=null;try{seg=new Intl.Segmenter('th',{granularity:'word'})}catch(e){}
+const tw=s=>{s=String(s);return seg?[...seg.segment(s)].map(x=>x.segment).join('\u200b').replace(/\u200b([ )\].,:“”/])/g,'$1').replace(/([ (\[“/])\u200b/g,'$1'):s};
+// ตราสาขาจากหัวเว็บ ถ้าโหลดไม่ได้ให้ออกรายงานโดยไม่มีตรา
+function logo(){try{const i=document.querySelector('header img'),k=document.createElement('canvas');if(!i.naturalWidth)return null;k.width=k.height=440;const g=k.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,440,440);g.drawImage(i,0,0,440,440);return k.toDataURL('image/jpeg',.92)}catch(e){return null}}
+function report(o){const now=new Date,M='มกราคม กุมภาพันธ์ มีนาคม เมษายน พฤษภาคม มิถุนายน กรกฎาคม สิงหาคม กันยายน ตุลาคม พฤศจิกายน ธันวาคม'.split(' '),dt=`${now.getDate()} ${M[now.getMonth()]} ${now.getFullYear()+543} เวลา ${String(now.getHours()).padStart(2,'0')}.${String(now.getMinutes()).padStart(2,'0')} น.`;
+ const col={complete:'#0b6b5d',incomplete:'#a8470a',review:'#a8470a'}[o.status],h=t=>({text:tw(t),bold:true,fontSize:13,margin:[0,12,0,3]}),lay={hLineWidth:i=>i<2?.8:.4,vLineWidth:()=>0,hLineColor:()=>'#cdbfc3',paddingTop:()=>2.5,paddingBottom:()=>2.5};
+ const hd=[{text:tw('ผลตรวจหน่วยกิตตามหลักสูตร'),fontSize:20,bold:true,color:'#7a1230'},{text:tw('วิศวกรรมศาสตรบัณฑิต สาขาวิชาวิศวกรรมไฟฟ้า มหาวิทยาลัยธนบุรี'),margin:[0,0,0,2]},{text:tw('ผลตรวจเบื้องต้นโดยนักศึกษา ไม่ใช่เอกสารทางการของมหาวิทยาลัย'),color:'#6b5a60'}],lg=logo(),c=[lg?{columns:[{image:lg,width:66},{width:'*',margin:[14,0,0,0],stack:hd}],margin:[0,0,0,10]}:{stack:hd,margin:[0,0,0,8]}];
+ if(o.demo)c.push({text:tw('ตัวอย่างจากข้อมูลสมมติ'),bold:true,color:'#a8470a',margin:[0,0,0,6]});
+ if(o.name)c.push({text:[{text:tw('ชื่อ-นามสกุล '),color:'#6b5a60'},{text:tw(o.name),bold:true}],margin:[0,0,0,2]});else if(o.nameImg)c.push({columns:[{width:'auto',text:tw('ชื่อ-นามสกุล '),color:'#6b5a60'},{image:o.nameImg.src,width:Math.min(330,o.nameImg.w*.62),margin:[2,-4,0,-10]}],margin:[0,0,0,2]});
+ c.push({text:[{text:tw('รหัสนักศึกษา '),color:'#6b5a60'},o.id,{text:tw('   หลักสูตร '),color:'#6b5a60'},tw('ปรับปรุง พ.ศ. '+o.cur),...(o.gpa?[{text:tw('   เกรดเฉลี่ยสะสมในใบ '),color:'#6b5a60'},o.gpa.toFixed(2)]:[])]});
+ c.push({columns:[{width:118,noWrap:true,text:[{text:String(o.total),fontSize:34,bold:true},{text:' / 137',fontSize:14,color:'#6b5a60'}]},{width:'*',margin:[18,7,0,0],stack:[{text:tw(ST[o.status]),fontSize:17,bold:true,color:col},{text:tw(lead(o))}]}],margin:[0,8,0,6]});
+ c.push({table:{headerRows:1,widths:['*',55,55,55],body:[['หมวดวิชา','ต้องมี','ได้แล้ว','ขาด'].map((t,i)=>({text:tw(t),bold:true,alignment:i?'right':'left'})),...o.groups.map(g=>[tw(g.label+(g.g==='field'?` (${o.field})`:'')),{text:String(g.need),alignment:'right'},{text:String(g.have),alignment:'right'},{text:g.lack?String(g.lack):'ครบ',alignment:'right',bold:!!g.lack,color:g.lack?'#a8470a':'#0b6b5d'}]),[{text:tw('รวม'),bold:true},{text:'137',alignment:'right',bold:true},{text:String(o.total),alignment:'right',bold:true},{text:o.total<137?String(137-o.total):'ครบ',alignment:'right',bold:true}]]},layout:lay});
+ for(const[t,a]of lists(o))c.push(h(t),{ul:a.map(x=>tw(x)),markerColor:'#7a1230'});
+ c.push({...h('รายวิชาที่นับหน่วยกิต'),margin:[0,16,0,3]},{table:{headerRows:1,widths:[52,'*',46,40],body:[['รหัส','ชื่อวิชา','หน่วยกิต','เกรด'].map((t,i)=>({text:tw(t),bold:true,alignment:i>1?'right':'left'})),...o.groups.flatMap(g=>g.used.length?[[{text:tw(g.label),colSpan:4,bold:true,fillColor:'#f8f3f4'},'','',''],...g.used.map(u=>[U.fmt(u.code),tw(nameOf(u.code)||'(ไม่มีในหลักสูตร)'),{text:String(u.cr),alignment:'right'},{text:u.grade,alignment:'right'}])]:[])]},layout:lay});
+ c.push({text:tw(`ที่มาข้อมูล: ${o.manual?'นักศึกษากรอกเอง':`อ่านจากไฟล์ใบรายงานผล ยอดตรงกับใบ ${o.ver[0]} จาก ${o.ver[1]} ภาค`} เกรด CE นับเป็นวิชาเทียบโอนตามใบ เกณฑ์จากหลักสูตรปรับปรุง พ.ศ. ${o.cur} และข้อบังคับมหาวิทยาลัยธนบุรี ว่าด้วยการจัดการศึกษาระดับปริญญาตรี พ.ศ. 2562`),color:'#6b5a60',fontSize:10,margin:[0,12,0,3]},{text:tw('ผลนี้ตรวจเฉพาะหน่วยกิตและรายวิชา ไม่ได้ตรวจวิชาบังคับก่อน และไม่ใช่การรับรองว่าสำเร็จการศึกษา ซึ่งยังมีเงื่อนไขอื่นตามข้อ 28 เช่น เกรดเฉลี่ยสะสมไม่ต่ำกว่า 2.00 ระยะเวลาศึกษา หนี้สิน และกิจกรรมเสริมหลักสูตร'),color:'#6b5a60',fontSize:10});
+ return{pageSize:'A4',pageMargins:[46,42,46,46],info:{title:'ผลตรวจหน่วยกิต '+o.id},defaultStyle:{font:'S',fontSize:11,lineHeight:1.12},content:c,footer:(p,n)=>({columns:[{text:tw('ตรวจเมื่อ '+dt)},{text:tw(`หน้า ${p} จาก ${n}`),alignment:'right'}],margin:[46,12,46,0],fontSize:9.5,color:'#6b5a60'})}}
+async function pdf(o){await lib('lib/pdfmake.min.js');await lib('lib/fonts.js');await document.querySelector('header img').decode().catch(()=>{});return new Promise(r=>pdfMake.createPdf(report(o),null,{S:{normal:'R.ttf',bold:'B.ttf',italics:'R.ttf',bolditalics:'B.ttf'}},VFS).getBlob(r))}
+window.__pdf=()=>pdf(out);
+$('dl').onclick=async()=>{const m=$('dlm'),b=$('dl');b.disabled=true;m.textContent='กำลังสร้าง PDF…';try{const x=await pdf(out),fn=`credit-check-${out.id}.pdf`;
+ if(window.claude&&claude.use&&window.top!==window){const d=await claude.use('downloads');if(!d){m.textContent='หน้านี้เปิดผ่านลิงก์ Claude จากนอกองค์กร จึงดาวน์โหลดไม่ได้ ให้เปิดจากเว็บของสาขาแทน';return}await d.save({filename:fn,data:x})}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(x);a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3e4)}m.textContent='สร้างไฟล์ '+fn+' แล้ว'}
+ catch(e){m.textContent='ยังไม่ได้บันทึกไฟล์ กดดาวน์โหลดอีกครั้งได้'}finally{b.disabled=false}};
+// ---------- เริ่มต้น
+$('file').onchange=e=>{open(e.target.files[0]);e.target.value=''};
+for(const t of['dragover','dragenter'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('on')});for(const t of['dragleave','drop'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('on')});$('drop').addEventListener('drop',e=>open(e.dataTransfer.files[0]));
+const mk=(t,s)=>{const w=s.split(' '),rows=[];for(let i=0;i<w.length;i+=2)rows.push({code:w[i],credit:U.credit(w[i],2565),grade:w[i+1]});return{term:t,rows,tot:null}};
+$('demo').onclick=()=>{fail('');cv={};list=[{id:'6601101099999',demo:1,sems:[mk('เทียบโอน','005000 CE 005002 CE 006002 CE 006005 CE 007015 CE 008000 CE 008002 CE'),mk('1/2566','007016 B 008001 C+ 108011 C 108012 A 108013 B 108014 D+ 122101 B'),mk('2/2566','007017 B 108015 C 121109 A 122110 A 122201 C+ 191002 B+ 192004 B'),mk('1/2567','007000 B+ 007025 A 122301 C 123110 C+ 123306 B 123501 D 124505 B 192006 C 192101 C+'),mk('2/2567','123109 A 123307 C+ 123308 A 123503 C 123510 A 123601 F 123901 B 124701 B'),mk('1/2568','123403 D+ 124402 B 124405 B 124408 C 124703 B+ 124801 A 124803 A 124807 A'),mk('2/2568','123309 B 124404 C+ 124802 P 124904 B+ EEE001 PX')],truncated:false}];list[0].sems.forEach(s=>{const[a,q]=sum(s);s.tot={ce:a,gp:q,ok:true}});$('pickw').hidden=true;pick(0);run()};
+$('blank').onclick=()=>{fail('');cv={};list=[{id:'',manual:1,sems:[{term:'รายวิชาของฉัน',rows:[{code:'',credit:'',grade:'',added:1}],tot:null}]}];$('pickw').hidden=true;pick(0);$('sid').focus()};
+$('again').onclick=()=>{P=out=null;list=[];cv={};$('s2').hidden=$('s3').hidden=true;$('sname').value='';scrollTo(0,0)};
+function save(){window.claude?.hot?.snapshot?.(()=>P?{P:JSON.parse(JSON.stringify(P)),n:$('sname').value,r:!!out}:null)}
+window.claude?.hot?.ready?.(d=>{if(d&&d.P&&!P){list=[d.P];d.P.name=d.n||'';pick(0);if(d.r)run()}});
+}
